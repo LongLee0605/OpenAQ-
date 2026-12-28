@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseResults } from './results.ts';
+import { initialStationId, parseResults } from './results.ts';
+
+
+test('initial station selection prefers a station with a forecast', () => {
+  assert.equal(initialStationId([
+    { id: 'no-forecast', name: 'No forecast', timezone: 'Asia/Ho_Chi_Minh', unit: 'µg/m³', forecast: null, history: [], metrics: [] },
+    { id: 'forecast', name: 'Forecast', timezone: 'Asia/Ho_Chi_Minh', unit: 'µg/m³', forecast: { targetAt: '2026-01-01T01:00:00Z', value: 18.2 }, history: [], metrics: [] },
+  ]), 'forecast');
+});
 
 test('unavailable values stay null instead of becoming zero', () => {
   const result = parseResults({

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { initialStationId } from '@/lib/results';
 import type { ResultsPayload, StationResult } from '@/lib/results';
 import { PM25Chart } from './pm25-chart';
 
@@ -32,7 +33,7 @@ function modelRows(metrics: ResultsPayload['metrics']) {
 
 export function Dashboard({ data }: { data: ResultsPayload }) {
   const stations = useMemo(() => data.stations ?? [], [data.stations]);
-  const [stationId, setStationId] = useState(stations[0]?.id ?? '');
+  const [stationId, setStationId] = useState(initialStationId(stations));
   const station = useMemo(() => stations.find((item) => item.id === stationId), [stations, stationId]);
   const forecast = station ? station.forecast : data.forecast;
   const history = station ? station.history : data.history;

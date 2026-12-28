@@ -27,6 +27,10 @@ export interface StationResult {
   metrics: Metric[];
 }
 
+export function initialStationId(stations: StationResult[]): string {
+  return stations.find((station) => station.forecast !== null && station.forecast.value !== null)?.id ?? stations[0]?.id ?? '';
+}
+
 export interface ResultsPayload {
   schemaVersion: 1;
   status: ResultStatus;
