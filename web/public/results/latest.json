@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "status": "unavailable",
-  "generatedAt": null,
+  "generatedAt": "2026-12-28T07:41:04.716211+00:00",
   "source": {
     "name": "OpenAQ",
     "kind": "live",
@@ -11,5 +11,5 @@
   "history": [],
   "metrics": [],
   "stations": [],
-  "message": "Chưa có lượt chạy pipeline hợp lệ. Đây chưa phải dữ liệu quan trắc hoặc dự báo thực."
+  "message": "OpenAQ chưa trả về quan trắc PM2.5 theo giờ cho trạm Hà Nội đủ điều kiện."
 }
