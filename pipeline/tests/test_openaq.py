@@ -23,6 +23,21 @@ def test_discovery_searches_pm25_locations_near_hanoi_by_coordinates(monkeypatch
     assert calls[0][1]["parameters_id"] == 2
 
 
+def test_normalize_hourly_records_reads_openaq_v3_hourly_period_schema():
+    payload = {
+        "results": [{
+            "period": {"datetimeFrom": {"utc": "2026-01-01T00:00:00Z"}},
+            "value": 18.4,
+        }]
+    }
+
+    records = normalize_hourly_records(payload, sensor_id=99, location_id=7441, location_name="Hanoi", unit="µg/m³")
+
+    assert records[0]["timestamp"] == "2026-01-01T00:00:00Z"
+    assert records[0]["pm25"] == 18.4
+    assert records[0]["unit"] == "µg/m³"
+
+
 def test_normalize_hourly_records_keeps_pm25_units_and_station_identity():
     payload = {
         "results": [{

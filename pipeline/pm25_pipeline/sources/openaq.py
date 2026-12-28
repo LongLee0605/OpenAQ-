@@ -25,16 +25,25 @@ def is_hanoi_location(location: dict[str, Any]) -> bool:
     return 20.8 <= lat <= 21.4 and 105.3 <= lon <= 106.1
 
 
-def normalize_hourly_records(payload: dict[str, Any], sensor_id: int, location_id: int, location_name: str) -> list[dict[str, Any]]:
+def normalize_hourly_records(
+    payload: dict[str, Any],
+    sensor_id: int,
+    location_id: int,
+    location_name: str,
+    unit: str | None = None,
+) -> list[dict[str, Any]]:
     records = []
     for item in payload.get("results", []):
         parameter = item.get("parameter") or {}
-        if parameter.get("name") not in {"pm25", "pm2.5"}:
+        parameter_name = parameter.get("name")
+        if parameter_name and parameter_name not in {"pm25", "pm2.5"}:
             continue
         date_values = item.get("datetime") or {}
-        timestamp = date_values.get("utc")
+        period = item.get("period") or {}
+        period_start = period.get("datetimeFrom") or {}
+        timestamp = date_values.get("utc") or period_start.get("utc")
         if not isinstance(timestamp, str):
-            local_timestamp = date_values.get("local")
+            local_timestamp = date_values.get("local") or period_start.get("local")
             if isinstance(local_timestamp, str):
                 try:
                     parsed = datetime.fromisoformat(local_timestamp.replace("Z", "+00:00"))
@@ -43,7 +52,7 @@ def normalize_hourly_records(payload: dict[str, Any], sensor_id: int, location_i
                 except ValueError:
                     timestamp = None
         value = item.get("value")
-        units = parameter.get("units")
+        units = parameter.get("units") or unit
         if not isinstance(timestamp, str) or not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
         if not units:
@@ -135,7 +144,13 @@ class OpenAQClient:
                     "limit": 100,
                     "page": page,
                 })
-                batch = normalize_hourly_records(response, station["sensor_id"], station["location_id"], station["location_name"])
+                batch = normalize_hourly_records(
+                    response,
+                    station["sensor_id"],
+                    station["location_id"],
+                    station["location_name"],
+                    station["unit"],
+                )
                 records.extend(batch)
                 if len(response.get("results", [])) < 100:
                     break
