@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "status": "unavailable",
+  "generatedAt": null,
+  "source": {
+    "name": "OpenAQ",
+    "kind": "live",
+    "lastObservedAt": null
+  },
+  "forecast": null,
+  "history": [],
+  "metrics": [],
+  "stations": [],
+  "message": "Chưa có lượt chạy pipeline hợp lệ. Đây chưa phải dữ liệu quan trắc hoặc dự báo thực."
+}

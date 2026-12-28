@@ -1,0 +1,46 @@
+name: Train PM2.5 model
+
+on:
+  schedule:
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pm25-model-training
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - name: Set up Java for Spark
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pipeline
+        run: python -m pip install ./pipeline
+      - name: Train and evaluate on latest OpenAQ history
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: python -m pm25_pipeline.run --train --output web/public/results/latest.json --artifact-dir artifacts
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pm25-lstm-model
+          path: |
+            artifacts/lstm.pt
+            artifacts/training-metadata.json
+          if-no-files-found: error
+          retention-days: 14
