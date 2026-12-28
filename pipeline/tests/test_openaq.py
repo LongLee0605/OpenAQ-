@@ -6,6 +6,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pm25_pipeline.sources.openaq import normalize_hourly_records, is_hanoi_location
 
 
+def test_discovery_searches_pm25_locations_near_hanoi_by_coordinates(monkeypatch):
+    from pm25_pipeline.sources.openaq import OpenAQClient
+
+    calls = []
+    def get(path, query):
+        calls.append((path, query))
+        return {"results": []}
+
+    client = OpenAQClient(api_key="test-key")
+    monkeypatch.setattr(client, "_get", get)
+    assert client.discover_hanoi_pm25_sensors() == []
+    assert calls[0][0] == "/locations"
+    assert calls[0][1]["coordinates"] == "21.0285,105.8542"
+    assert calls[0][1]["radius"] == 25000
+    assert calls[0][1]["parameters_id"] == 2
+
+
 def test_normalize_hourly_records_keeps_pm25_units_and_station_identity():
     payload = {
         "results": [{
@@ -56,6 +73,11 @@ def test_normalize_hourly_records_converts_offset_local_timestamp_to_utc():
     assert records[0]["timestamp"] == "2026-01-01T00:00:00Z"
 
 
+def test_hanoi_filter_accepts_location_inside_hanoi_by_coordinates_without_name_match():
+    assert is_hanoi_location({"name": "Station 42", "locality": "Vietnam", "coordinates": {"latitude": 21.0285, "longitude": 105.8542}})
+
+
 def test_hanoi_filter_does_not_accept_other_vietnamese_cities():
     assert is_hanoi_location({"name": "Hoan Kiem", "locality": "Hanoi", "coordinates": {"latitude": 21.03, "longitude": 105.85}})
     assert not is_hanoi_location({"name": "Da Nang", "locality": "Da Nang", "coordinates": {"latitude": 16.05, "longitude": 108.2}})
+    assert not is_hanoi_location({"name": "Station 42", "locality": "Vietnam", "coordinates": {"latitude": 16.05, "longitude": 108.2}})

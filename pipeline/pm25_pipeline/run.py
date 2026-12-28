@@ -41,6 +41,8 @@ def _run_pipeline(output_path: str | Path, artifact_dir: str | Path | None = Non
         client = OpenAQClient()
         stations, records = client.fetch_observations(since_hours=24 * 30, now=now)
     except Exception as exc:
+        if train:
+            raise RuntimeError(f"OpenAQ data fetch failed during model training: {type(exc).__name__}: {exc}") from exc
         payload = {
             "status": "unavailable", "generated_at": now.isoformat(), "source": source,
             "forecast": None, "history": [], "metrics": [], "stations": [],
@@ -52,6 +54,11 @@ def _run_pipeline(output_path: str | Path, artifact_dir: str | Path | None = Non
 
     eligible = [station for station in stations if station.get("sensor_id")]
     if not records or not eligible:
+        if train:
+            raise RuntimeError(
+                f"OpenAQ returned no usable Hanoi PM2.5 data: {len(eligible)} stations and {len(records)} hourly records. "
+                "Check the location discovery results and available hourly observations."
+            )
         payload = {
             "status": "unavailable", "generated_at": now.isoformat(), "source": source,
             "forecast": None, "history": [], "metrics": [], "stations": [],
@@ -82,6 +89,11 @@ def _run_pipeline(output_path: str | Path, artifact_dir: str | Path | None = Non
         target_dir = artifact_path or Path("artifacts")
         target_dir.mkdir(parents=True, exist_ok=True)
         lstm_file = train_lstm_artifact(feature_frame, str(target_dir), sequence_length=24, minimum_windows=50)
+        if lstm_file is None:
+            raise RuntimeError(
+                f"LSTM artifact was not created: insufficient contiguous hourly windows in {len(feature_frame)} rows. "
+                "At least 50 training windows are required."
+            )
         metadata = {
             "trained_at": now.isoformat(),
             "source": "OpenAQ",
@@ -170,6 +182,8 @@ def run_pipeline(output_path: str | Path, artifact_dir: str | Path | None = None
     try:
         return _run_pipeline(output_path, artifact_dir, train)
     except Exception as exc:
+        if train:
+            raise
         now = _now()
         result = build_result({
             "status": "unavailable", "generated_at": now.isoformat(),

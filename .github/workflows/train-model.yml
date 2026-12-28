@@ -35,6 +35,11 @@ jobs:
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
         run: python -m pm25_pipeline.run --train --output web/public/results/latest.json --artifact-dir artifacts
+      - name: Verify trained model files
+        run: |
+          test -s artifacts/lstm.pt || { echo "Training did not create artifacts/lstm.pt"; exit 1; }
+          test -s artifacts/training-metadata.json || { echo "Training did not create artifacts/training-metadata.json"; exit 1; }
+          python -c "import json; m=json.load(open('artifacts/training-metadata.json', encoding='utf-8')); assert m.get('lstm_available') is True, 'LSTM artifact is unavailable'; print(f\"Validated LSTM artifact for {m.get('rows', 0)} hourly rows\")"
       - name: Upload model artifact
         uses: actions/upload-artifact@v4
         with:

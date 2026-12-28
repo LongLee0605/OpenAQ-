@@ -15,11 +15,8 @@ PARAMETER_PM25 = 2
 
 def is_hanoi_location(location: dict[str, Any]) -> bool:
     locality = str(location.get("locality") or "").strip().casefold()
-    name = str(location.get("name") or "").strip().casefold()
     if "hanoi" in locality or "ha noi" in locality or "hà nội" in locality:
         return True
-    if not any(term in name for term in ("hanoi", "ha noi", "hà nội")):
-        return False
     coordinates = location.get("coordinates") or {}
     try:
         lat, lon = float(coordinates["latitude"]), float(coordinates["longitude"])
@@ -93,7 +90,14 @@ class OpenAQClient:
         locations: list[dict[str, Any]] = []
         page = 1
         while True:
-            response = self._get("/locations", {"iso": "VN", "parameters_id": PARAMETER_PM25, "limit": 100, "page": page})
+            response = self._get("/locations", {
+                "iso": "VN",
+                "coordinates": "21.0285,105.8542",
+                "radius": 25000,
+                "parameters_id": PARAMETER_PM25,
+                "limit": 100,
+                "page": page,
+            })
             batch = response.get("results", [])
             if not batch:
                 break
